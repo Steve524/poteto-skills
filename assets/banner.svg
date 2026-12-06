@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title desc">
+  <title id="title">poteto-skills — Delusional prompts. Empirical proof.</title>
+  <desc id="desc">Three potatoes grow more elaborate from left to right: fast-poteto races by whole, baked-poteto splits open, and loaded-poteto piles on sour cream, chives, and bacon.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .tier { fill: #33231d; font-size: 25px; font-weight: 800; text-anchor: middle; }
+    .skin { stroke: #573023; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .mark { fill: none; stroke: #945132; stroke-width: 2.7; stroke-linecap: round; }
+  </style>
+
+  <rect width="1280" height="320" fill="#28201e"/>
+  <path d="M47 76h64" stroke="#f6ad65" stroke-width="5" stroke-linecap="round"/>
+  <text x="42" y="160" fill="#fff1da" font-size="78" font-weight="800" letter-spacing="-1">poteto-skills</text>
+  <text x="47" y="207" fill="#f4d5b2" font-size="26" font-weight="550">Delusional prompts. Empirical proof.</text>
+
+  <g transform="translate(577 44)">
+    <rect width="208" height="232" rx="21" fill="#f5d58f"/>
+    <path d="M18 89h30M27 107h20M16 123h20" fill="none" stroke="#a4552f" stroke-width="4" stroke-linecap="round"/>
+    <path class="skin" d="M50 102c-3-23 16-38 35-45 14-5 26-4 37-10 19-11 43-7 55 8 17 22 2 45-17 59-18 13-37 14-55 22-26 11-52-4-55-34Z" fill="#d68647"/>
+    <path d="M55 107c11 20 30 21 50 14 20-7 45-11 61-25 8-7 13-14 17-23 2 15-9 31-23 41-18 13-37 14-55 22-23 10-46-1-50-29Z" fill="#b96739"/>
+    <path class="mark" d="m79 98 4-4m27-22 4 3m16 30 4-4m23-34 4 2m-59 44 3 1"/>
+    <circle cx="146" cy="82" r="2.5" fill="#945132"/>
+    <path d="M17 170h174" stroke="#33231d" stroke-opacity=".21"/>
+    <text class="tier" x="104" y="208">fast-poteto</text>
+  </g>
+
+  <g transform="translate(802 44)">
+    <rect width="208" height="232" rx="21" fill="#f6ba9e"/>
+    <path d="M81 54c-6-7 5-11 0-18m23 16c-6-7 5-11 0-18m23 20c-6-7 5-11 0-18" fill="none" stroke="#9f503a" stroke-width="2.7" stroke-linecap="round"/>
+    <path class="skin" d="M31 102C36 83 68 70 103 71c32-3 65 10 74 28 10 21-5 44-33 50-15 3-29 0-42 3-24 4-47 0-60-13-10-10-15-24-11-37Z" fill="#b96843"/>
+    <path class="skin" d="M32 102c8-21 39-31 62-29l10 6 13-7c22 1 49 13 59 26l-8 3-5 9-16-3-14 8-14-3-16 7-16-7-16 3-12-8-16 1Z" fill="#ffdfa0"/>
+    <path d="m52 100 17-5 13 3 11-8m29 5 14-4 17 7" fill="none" stroke="#d69458" stroke-width="2.6" stroke-linecap="round"/>
+    <path class="skin" d="m86 89 22-9 20 10-22 10Z" fill="#f8af44" stroke-width="2.2"/>
+    <path class="mark" d="m61 129 5 2m28 6 5-2m25-2 5 1m27-7 4-3"/>
+    <path d="M17 170h174" stroke="#33231d" stroke-opacity=".21"/>
+    <text class="tier" x="104" y="208">baked-poteto</text>
+  </g>
+
+  <g transform="translate(1027 44)">
+    <rect width="208" height="232" rx="21" fill="#cce0b1"/>
+    <path d="M42 67v-12m-6 6h12m118 8V55m-7 7h14" fill="none" stroke="#54724b" stroke-width="2.6" stroke-linecap="round"/>
+    <path class="skin" d="M29 104c5-20 43-35 76-33 31-1 64 10 74 30 11 23-9 44-34 48-17 3-29 1-43 3-25 4-50-1-62-13-10-9-15-23-11-35Z" fill="#b96843"/>
+    <path class="skin" d="M30 104c11-21 40-32 64-31l10 6 15-6c22 1 48 12 59 27l-9 4-7 8-14-3-14 8-15-3-16 7-15-7-16 3-12-8-16 1Z" fill="#ffcc70"/>
+    <path class="skin" d="M57 94c-4-9 3-18 16-19-1-10 10-16 24-15 7-3 12-9 12-15 10 3 17 9 16 17 13 0 21 6 22 14 12 2 19 10 14 18-4 7-15 10-27 8-9 5-21 7-33 2-12 5-25 3-31-2-6 1-11-2-13-8Z" fill="#fff2d8" stroke-width="2.7"/>
+    <path d="m81 78 7 4m22-9 6-4m21 15 7-2m-44 16 5-5m-56 8 6 3m96 4 7-4" fill="none" stroke="#477746" stroke-width="4" stroke-linecap="round"/>
+    <path d="m72 88 7 1-3 6-6-2Zm25-25 6 2-2 6-6-2Zm25 19 8-1-1 7-6 1Zm-8 13 6 1-1 6-7-2Z" fill="#aa4936"/>
+    <path class="mark" d="m62 132 5 2m29 4 5-2m24-2 5 1m27-8 4-3"/>
+    <path d="M17 170h174" stroke="#33231d" stroke-opacity=".21"/>
+    <text class="tier" x="104" y="208">loaded-poteto</text>
+  </g>
+</svg>
