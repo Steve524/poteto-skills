@@ -40,8 +40,11 @@ hit the number. If something is only probably unused, list it and ask.
 
 ## Report
 
-Add to baked-poteto's report: lines before → after (percent), what went, and
-the proof for each group.
+Fill section 5, **Deletions**, of fast-poteto's report. One row per group of
+deletions, then a Total row with lines before → after (percent) and the
+count command you used both times.
+
+| Group | Lines | Proof it was dead |
 
 ## Example
 
