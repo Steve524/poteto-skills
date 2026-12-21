@@ -49,10 +49,12 @@ has none, add the standard one for the language and say so.
 
 ## Report
 
-Add to fast-poteto's report:
+Fill section 4, **Safety net**, of fast-poteto's report with two tables, then
+the reason for each skip:
 
-- Bugs: found, turned into tests, skipped with reasons.
-- Invariants: a table of invariant, where it lives, label, and evidence.
+| Found | Tested | Bites when reverted | Skipped |
+
+| Invariant | Where | Label | Evidence |
 
 ## Example
 
