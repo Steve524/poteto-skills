@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poteto report</title>
+<!-- Poteto report template. Agents: edit ONLY the JSON in #report-data. See HTML-REPORT.md. -->
+<script type="application/json" id="report-data">
+{
+  "title": "Loaded poteto: csv-importer",
+  "level": "loaded",
+  "date": "2026-12-21",
+  "verdict": "44x faster (2,840 → 64 ms median). Goal was 100x. File IO is the blocker: now 40% of time.",
+  "goal_x": 100,
+  "method": {
+    "workload": "50k-row fixture",
+    "runs": 20,
+    "machine": "8-core Linux VM",
+    "keep_rule": "new p90 below old p10, so the ranges don't overlap"
+  },
+  "changes": [
+    {"hypothesis": "Parse is 61%: stream it", "before": {"median": 2840, "p10": 2760, "p90": 2930}, "after": {"median": 910, "p10": 890, "p90": 935}, "verdict": "Kept"},
+    {"hypothesis": "Dedupe is O(n²): hash map", "before": {"median": 910, "p10": 890, "p90": 935}, "after": {"median": 120, "p10": 114, "p90": 127}, "verdict": "Kept"},
+    {"hypothesis": "Validate in parallel", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 118, "p10": 112, "p90": 126}, "verdict": "Reverted: noise"},
+    {"hypothesis": "Regex compiled per row: compile once", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 64, "p10": 61, "p90": 68}, "verdict": "Kept"}
+  ],
+  "total": {"before": {"median": 2840, "p10": 2760, "p90": 2930}, "after": {"median": 64, "p10": 61, "p90": 68}},
+  "profile": {
+    "parts": ["parse", "dedupe", "validate", "file IO", "other"],
+    "before": {"total_ms": 2840, "pct": {"parse": 61, "dedupe": 30, "validate": 7, "file IO": 1, "other": 1}},
+    "after": {"total_ms": 64, "pct": {"parse": 14, "validate": 38, "file IO": 40, "other": 8}}
+  },
+  "safety_net": {
+    "found": 23,
+    "tested": 19,
+    "bite": 17,
+    "notes": [
+      "Skipped #88, #91, #140: code no longer exists.",
+      "Skipped #203: UI-only, no testable rule.",
+      "#117, #164 pass with the fix reverted: they test the wrong rule."
+    ],
+    "invariants": [
+      {"invariant": "parse(format(r)) == r", "where": "csv/row.ts", "label": "Proved", "evidence": "Type makes bad state impossible"},
+      {"invariant": "Row ids unique", "where": "import.ts", "label": "Counterexample", "evidence": "Two blank ids. Fixed"},
+      {"invariant": "Total = sum of rows", "where": "report.ts", "label": "Tested", "evidence": "10k cases, not proved"}
+    ]
+  },
+  "deletions": {
+    "before_lines": 12400,
+    "after_lines": 7150,
+    "goal_pct": 50,
+    "count_command": "cloc src --exclude-dir=vendor,generated",
+    "groups": [
+      {"group": "Legacy XLS path", "lines": 3100, "proof": "No imports, no string refs, not exported"},
+      {"group": "One-caller wrappers", "lines": 1450, "proof": "Inlined, tests pass"},
+      {"group": "Unused deps (3)", "lines": 700, "proof": "Not imported anywhere"}
+    ]
+  },
+  "unproven": ["Only measured on Linux.", "2 bug tests don't bite. Rewrite them against the right rule."],
+  "next": "File IO, 40% of time. Try mmap or one buffered read."
+}
+</script>
+<style>
+:root{color-scheme:light dark;
+--fg:var(--foreground,CanvasText);--mut:var(--muted-foreground,GrayText);--bd:var(--border,#8885);
+--ok:var(--success,#0aac23);--warn:var(--warning,#d28e05);--bad:var(--destructive,#dc3c3d);
+--c1:var(--chart-1,#257de0);--c2:var(--chart-2,#f47230);--c3:var(--chart-3,#00b894);--c4:var(--chart-4,#f2a600);--c5:var(--chart-5,#ee7fac);
+--gray:color-mix(in srgb,var(--fg) 28%,transparent);--faint:color-mix(in srgb,var(--fg) 7%,transparent);}
+body{color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:860px;margin:0 auto;padding:4px 0 32px}
+h1{font-size:1.3rem;margin:0 0 .1em}
+h2{font-size:1.02rem;margin:1.8em 0 .5em;padding-top:.7em;border-top:1px solid var(--bd)}
+h2 .n{color:var(--mut);font-weight:500;margin-right:.35em}
+p{margin:.3em 0}
+.mut{color:var(--mut)}.sm{font-size:13px}
+code{font:12.5px ui-monospace,monospace}
+.verdict{font-size:1.12rem;font-weight:600;margin:.6em 0 .3em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:.8em 0}
+.tile{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.tile .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.tile .v{font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile .s{font-size:12.5px;color:var(--mut)}
+.meter{position:relative;height:10px;border-radius:5px;background:var(--faint);margin:22px 0}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c1)}
+.meter .tick{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--gray)}
+.meter .tl{position:absolute;top:14px;font-size:11.5px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.meter .now{position:absolute;bottom:14px;font-size:12px;font-weight:600;transform:translateX(-50%)}
+.l{transform:none!important}.r{transform:translateX(-100%)!important}
+.strip{margin:10px 0 4px}
+.strip .lab{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;flex-wrap:wrap}
+.track{position:relative;height:22px;background:var(--faint);border-radius:3px;margin-top:3px}
+.rng{position:absolute;top:7px;height:8px;border-radius:2px;min-width:3px}
+.rng.before{background:var(--gray)}
+.rng.kept{background:var(--ok)}
+.rng.noise{background:repeating-linear-gradient(135deg,var(--warn) 0 3px,transparent 3px 6px);outline:1px solid var(--warn)}
+.link{position:absolute;top:10.5px;height:0;border-top:1px dashed var(--gray)}
+.axis{position:relative;height:18px;font-size:11.5px;color:var(--mut)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap;margin-left:4px}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.legend{font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:.4em 0}
+.sw{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.stack{display:flex;gap:2px;height:26px;margin:3px 0 2px}
+.stack div{border-radius:3px;text-overflow:ellipsis;font-size:11.5px;font-weight:600;color:#fff;display:flex;align-items:center;padding-left:5px;overflow:hidden;white-space:nowrap;min-width:2px}
+.srow{margin:8px 0}
+.srow .lab{font-size:13px;display:flex;justify-content:space-between}
+.fun{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center;font-size:13.5px;margin:.5em 0}
+@media (max-width:480px){.fun{grid-template-columns:110px 1fr}}
+.fun .b{height:16px;border-radius:0 4px 4px 0;background:var(--c1);position:relative;min-width:2px}
+.fun .b span{position:absolute;left:calc(100% + 6px);top:-2px;font-weight:600;font-variant-numeric:tabular-nums}
+.dbar{position:relative;margin:26px 0 6px}
+.target{position:absolute;top:-20px;bottom:-4px;border-left:2px dashed var(--fg)}
+.target b{position:absolute;top:0;left:4px;font-size:11.5px;white-space:nowrap}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:.4em 0}
+th,td{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details{margin:.4em 0;font-size:13.5px}
+summary{cursor:pointer;color:var(--mut)}
+ul{padding-left:1.2em;margin:.3em 0}
+.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<main id="report"><noscript>This report draws from the JSON in its own source. Open it with JavaScript on.</noscript></main>
+<script>
+"use strict";
+const root = document.getElementById("report");
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+const num = n => Math.round(n).toLocaleString("en-US");
+const ms = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + " s"
+  : v >= 10 ? num(v) + " ms" : v >= 1 ? v.toPrecision(2) + " ms" : (v * 1000).toPrecision(2) + " µs";
+const x = r => (r >= 10 ? Math.round(r) : r.toFixed(1)) + "x";
+const edge = p => p < 6 ? "l" : p > 94 ? "r" : "";
+const section = (n, title, ...kids) => [h("h2", {}, h("span", { class: "n" }, n), title), ...kids.flat(Infinity).filter(k => k != null)];
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+
+function render(D) {
+  document.title = D.title;
+  const out = [];
+  const tot = D.total, speed = tot.before.median / tot.after.median, goal = D.goal_x || 100;
+
+  // Header, verdict, meter, tiles
+  out.push(h("h1", {}, D.title),
+    h("p", { class: "mut sm" }, [D.date, D.method.workload, D.method.runs + " runs per measurement"].join(" · ")),
+    h("p", { class: "verdict" }, D.verdict));
+  const mp = Math.max(0, Math.min(1, Math.log10(speed) / Math.log10(goal))) * 100;
+  const meter = h("div", { class: "meter", role: "img", "aria-label": `Speedup ${x(speed)} on a log scale to the ${goal}x goal` },
+    h("div", { class: "fill", style: `width:${mp}%` }),
+    h("span", { class: "now", style: `left:${mp}%` }, x(speed)));
+  for (let k = 0; 10 ** k <= goal; k++) {
+    const p = k / Math.log10(goal) * 100;
+    meter.append(h("div", { class: "tick", style: `left:${p}%` }),
+      h("span", { class: "tl " + edge(p), style: `left:${p}%` }, 10 ** k + "x" + (p > 99 ? " goal" : "")));
+  }
+  out.push(meter);
+  const tile = (k, v, s) => h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), h("div", { class: "s" }, s));
+  const tiles = h("div", { class: "tiles" }, tile("Speed", x(speed), `goal ${goal}x`));
+  const S = D.safety_net, Del = D.deletions;
+  if (S) {
+    tiles.append(tile("Bugs tested", `${S.tested}/${S.found}`, S.tested - S.bite ? `${S.tested - S.bite} don't bite` : "all bite"));
+    const c = l => S.invariants.filter(i => i.label === l).length;
+    tiles.append(tile("Invariants", `${c("Proved")} · ${c("Counterexample")} · ${c("Tested")}`, "proved · counterex · tested"));
+  }
+  if (Del) tiles.append(tile("Code", `−${Math.round((1 - Del.after_lines / Del.before_lines) * 100)}%`, `goal −${Del.goal_pct || 50}%`));
+  out.push(tiles);
+
+  // 1 Method
+  out.push(...section(1, "Method", h("p", { class: "sm" },
+    `Workload: ${D.method.workload}. ${D.method.runs} runs per measurement. Machine: ${D.method.machine}. `,
+    h("b", {}, "Keep rule: "), D.method.keep_rule + ".")));
+
+  // 2 Changes: range strips on a shared log axis
+  const all = D.changes.flatMap(c => [c.before.p10, c.before.p90, c.after.p10, c.after.p90]);
+  const lo = Math.min(...all) / 1.3, hi = Math.max(...all) * 1.3;
+  const pos = v => (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * 100;
+  const strips = D.changes.map((c, i) => {
+    const sp = c.before.median / c.after.median;
+    const claimsKept = /^kept/i.test(c.verdict);
+    const passes = c.after.p90 < c.before.p10;
+    const pills = [h("span", { class: "pill " + (claimsKept ? "ok" : "warn") }, (claimsKept ? "✓ " : "↺ ") + c.verdict)];
+    if (claimsKept !== passes) pills.push(h("span", { class: "pill bad" }, "⚠ breaks keep rule"));
+    const r = (cls, q, extra) => h("div", { class: "rng " + cls, style: `left:${pos(q.p10)}%;width:${pos(q.p90) - pos(q.p10)}%;${extra || ""}`,
+      title: `${cls === "before" ? "Before" : "After"} p10–p90: ${ms(q.p10)}–${ms(q.p90)}` });
+    const track = h("div", { class: "track" });
+    if (claimsKept) {
+      const a = pos(c.after.median), b = pos(c.before.median);
+      track.append(h("div", { class: "link", style: `left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%` }), r("before", c.before), r("kept", c.after));
+    } else {
+      track.append(r("before", c.before, "top:4px"), r("noise", c.after, "top:13px;height:6px"));
+    }
+    return h("div", { class: "strip" },
+      h("div", { class: "lab" }, h("span", {}, h("b", {}, i + 1), " " + c.hypothesis),
+        h("span", {}, `${ms(c.before.median)} → ${ms(c.after.median)} · ${x(sp)}`, pills)), track);
+  });
+  const ticks = [];
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
+    for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo && v <= hi) ticks.push(v); }
+  const shown = ticks.length > 4 ? ticks.filter(v => Math.log10(v) % 1 === 0) : ticks;
+  const axis = h("div", { class: "axis" }, shown.map(v => { const p = pos(v); return h("span", { class: edge(p), style: `left:${p}%` }, ms(v)); }));
+  const tr = c => h("tr", {}, h("td", {}, c.i), h("td", {}, c.hypothesis), h("td", { class: "n" }, `${ms(c.before.median)} → ${ms(c.after.median)}`),
+    h("td", { class: "n" }, `${ms(c.after.p10)}–${ms(c.after.p90)}`), h("td", { class: "n" }, x(c.before.median / c.after.median)), h("td", {}, c.verdict));
+  out.push(...section(2, "Changes",
+    h("p", { class: "sm mut" }, "Each row: grey = p10–p90 before, colour = p10–p90 after. A gap between them means kept. Log scale."),
+    h("div", { class: "legend" },
+      h("span", {}, h("i", { class: "sw", style: "background:var(--gray)" }), "before"),
+      h("span", {}, h("i", { class: "sw", style: "background:var(--ok)" }), "after, kept"),
+      h("span", {}, h("i", { class: "sw rng noise", style: "position:static" }), "after, reverted")),
+    strips, axis,
+    h("details", {}, h("summary", {}, "Table view"), h("div", { class: "wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["#", "Hypothesis", "Median before → after", "p10–p90 after", "Speedup", "Verdict"].map((t, i) => h("th", { scope: "col", class: i > 1 && i < 5 ? "n" : "" }, t)))),
+      h("tbody", {}, D.changes.map((c, i) => tr({ ...c, i: i + 1 })), tr({ ...tot, i: "", hypothesis: "Total", verdict: "" })))))));
+
+  // 3 Where time goes: 100% stacks, one colour per part in list order
+  const parts = D.profile.parts;
+  const color = p => p === "other" ? "var(--gray)" : COLORS[parts.filter(q => q !== "other").indexOf(p)] || "var(--gray)";
+  const stack = (label, s) => {
+    const segs = parts.filter(p => s.pct[p] > 0);
+    return h("div", { class: "srow" }, h("div", { class: "lab" }, h("span", {}, label), h("span", { class: "mut" }, ms(s.total_ms))),
+      h("div", { class: "stack", role: "img", "aria-label": label + ": " + segs.map(p => `${p} ${s.pct[p]}%`).join(", ") },
+        segs.map(p => h("div", { style: `flex:${s.pct[p]};background:${color(p)}${p === "other" ? ";color:var(--fg)" : ""}`, title: `${p} ${s.pct[p]}% · ${ms(s.pct[p] * s.total_ms / 100)}` },
+          s.pct[p] >= 12 ? `${p} ${s.pct[p]}%` : ""))));
+  };
+  out.push(...section(3, "Where time goes",
+    h("div", { class: "legend" }, parts.map(p => h("span", {}, h("i", { class: "sw", style: `background:${color(p)}` }), p))),
+    stack("Before", D.profile.before), stack("After", D.profile.after),
+    h("p", { class: "sm mut" }, "Bars show share of each run, not absolute time. Hover a segment for ms.")));
+
+  // 4 Safety net (baked, loaded)
+  if (S) {
+    const fb = (label, v) => [h("span", {}, label), h("div", { class: "b", style: `width:${v / S.found * 85}%` }, h("span", {}, v))];
+    const pill = l => h("span", { class: "pill " + ({ Proved: "ok", Counterexample: "bad", Tested: "warn" }[l] || "bad") },
+      ({ Proved: "✓ ", Counterexample: "✗ ", Tested: "~ " }[l] || "? ") + l);
+    out.push(...section(4, "Safety net",
+      h("div", { class: "fun", role: "img", "aria-label": `${S.found} bugs found, ${S.tested} tested, ${S.bite} bite when reverted` },
+        fb("Fix commits + issues", S.found), fb("Turned into tests", S.tested), fb("Bite when reverted", S.bite)),
+      S.notes && S.notes.length ? h("details", {}, h("summary", {}, `${S.found - S.tested} skipped, ${S.tested - S.bite} don't bite`),
+        h("ul", { class: "sm" }, S.notes.map(n => h("li", {}, n)))) : null,
+      h("div", { class: "wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, ["Invariant", "Where", "Label", "Evidence"].map(t => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, S.invariants.map(i => h("tr", {}, h("td", {}, h("code", {}, i.invariant)), h("td", {}, h("code", {}, i.where)), h("td", {}, pill(i.label)), h("td", {}, i.evidence))))))));
+  }
+
+  // 5 Deletions (loaded)
+  if (Del) {
+    const gone = Del.groups.reduce((a, g) => a + g.lines, 0);
+    const pct = Math.round((1 - Del.after_lines / Del.before_lines) * 100);
+    const gc = i => COLORS[i] || "var(--gray)";
+    out.push(...section(5, "Deletions",
+      h("div", { class: "dbar" },
+        h("div", { class: "target", style: `left:${100 - (Del.goal_pct || 50)}%` }, h("b", {}, `−${Del.goal_pct || 50}% goal`)),
+        h("div", { class: "stack", role: "img", "aria-label": `${num(Del.before_lines)} lines: ${num(Del.after_lines)} kept, ${num(gone)} deleted` },
+          h("div", { style: `flex:${Del.after_lines};background:var(--gray);color:var(--fg)`, title: `kept ${num(Del.after_lines)} lines` }, `kept ${num(Del.after_lines)}`),
+          Del.groups.map((g, i) => h("div", { style: `flex:${g.lines};background:${gc(i)}`, title: `${g.group} −${num(g.lines)}` },
+            g.lines / Del.before_lines >= .1 ? `−${num(g.lines)}` : "")))),
+      h("p", { class: "sm" }, `${num(Del.before_lines)} → ${num(Del.after_lines)} lines (−${pct}%). Counted with `, h("code", {}, Del.count_command), " before and after."),
+      gone !== Del.before_lines - Del.after_lines ? h("p", { class: "sm err" }, `⚠ Groups sum to ${num(gone)} lines but the count dropped ${num(Del.before_lines - Del.after_lines)}.`) : null,
+      h("div", { class: "wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Group"), h("th", { scope: "col", class: "n" }, "Lines"), h("th", { scope: "col" }, "Proof it was dead"))),
+        h("tbody", {}, Del.groups.map((g, i) => h("tr", {}, h("td", {}, h("i", { class: "sw", style: `background:${gc(i)}` }), g.group), h("td", { class: "n" }, "−" + num(g.lines)), h("td", {}, g.proof))))))));
+  }
+
+  // 6 Unproven and next
+  out.push(...section(6, "Unproven and next", h("ul", {},
+    (D.unproven || []).map(u => h("li", {}, u)), D.next ? h("li", {}, h("b", {}, "Next 10x: "), D.next) : null)));
+
+  root.replaceChildren(...out);
+}
+
+try { render(JSON.parse(document.getElementById("report-data").textContent)); }
+catch (e) { root.replaceChildren(h("p", { class: "err" }, "Report data is broken: " + e.message)); console.error(e); }
+</script>
+</body>
+</html>

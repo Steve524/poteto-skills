@@ -45,6 +45,10 @@ own inputs, or dropping correctness or features to win time.
 
 ## Report
 
+Write the report as an HTML page: follow [HTML-REPORT.md](HTML-REPORT.md).
+In chat, give only the verdict line and the page's path. The page always
+shows these sections.
+
 Use this exact shape every time: same headings, same order, same columns.
 baked-poteto fills section 4 and loaded-poteto fills section 5. Leave out a
 section that doesn't apply, but keep the numbers of the rest.
