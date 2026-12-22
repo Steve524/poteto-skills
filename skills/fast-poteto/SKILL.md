@@ -46,31 +46,23 @@ own inputs, or dropping correctness or features to win time.
 ## Report
 
 Write the report as an HTML page: follow [HTML-REPORT.md](HTML-REPORT.md).
-In chat, give only the verdict line and the page's path. The page always
-shows these sections.
+In chat, give only the headline, the speedup against the 100x goal, and the
+page's path.
 
-Use this exact shape every time: same headings, same order, same columns.
-baked-poteto fills section 4 and loaded-poteto fills section 5. Leave out a
-section that doesn't apply, but keep the numbers of the rest.
+The reader wants two things: what was done, and what they gained. The page
+answers those first and keeps the evidence closed under Proof:
 
-**Verdict line** (no heading): total speedup with before → after medians, the
-100x goal, and what blocks the next 10x.
+1. **Headline.** The gain in one plain sentence.
+2. **Before and after.** Median time, plus lines of code for loaded-poteto.
+3. **What I did.** One row per kept change: what you did, how it used to work,
+   and what it gained.
+4. **Still open.** What you didn't measure or prove, and the biggest remaining
+   profile entry as the next target.
+5. **Proof.** Method, every try including reverted ones, and where time goes.
+   baked-poteto adds **Safety net**. loaded-poteto adds **Deletions**.
 
-1. **Method.** Workload, run count, machine, and the keep rule.
-2. **Changes.** One row per try, including reverted ones, then a Total row.
-
-   | # | Hypothesis | Median before → after | p10–p90 after | Speedup | Verdict |
-
-   Verdict is `Kept`, `Reverted: noise`, `Reverted: slower`, or
-   `Reverted: broke <what>`.
-3. **Where time goes.** The top profile entries, before and after.
-
-   | Part | Before % | After % |
-
-4. **Safety net** (baked-poteto).
-5. **Deletions** (loaded-poteto).
-6. **Unproven and next.** What you didn't measure or prove, and the biggest
-   remaining profile entry as the next target.
+A try's verdict is `Kept`, `Reverted: noise`, `Reverted: slower`, or
+`Reverted: broke <what>`.
 
 ## Example
 

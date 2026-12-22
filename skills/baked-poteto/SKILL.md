@@ -49,12 +49,12 @@ has none, add the standard one for the language and say so.
 
 ## Report
 
-Fill section 4, **Safety net**, of fast-poteto's report with two tables, then
-the reason for each skip:
+Fill `safety_net` in fast-poteto's report: how many fixed bugs you found, how
+many became tests, how many of those bite when reverted, the reason for each
+skip, and one entry per invariant with its label and evidence.
 
-| Found | Tested | Bites when reverted | Skipped |
-
-| Invariant | Where | Label | Evidence |
+Every counterexample also gets a plain `bug` sentence and `fixed` true or
+false. Fixed ones show as a gain, the rest under Still open.
 
 ## Example
 

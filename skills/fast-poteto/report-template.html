@@ -8,9 +8,9 @@
 <script type="application/json" id="report-data">
 {
   "title": "Loaded poteto: csv-importer",
-  "level": "loaded",
   "date": "2026-12-21",
-  "verdict": "44x faster (2,840 → 64 ms median). Goal was 100x. File IO is the blocker: now 40% of time.",
+  "headline": "Imports take 0.06 s instead of 2.8 s",
+  "metric": "Import time",
   "goal_x": 100,
   "method": {
     "workload": "50k-row fixture",
@@ -18,13 +18,13 @@
     "machine": "8-core Linux VM",
     "keep_rule": "new p90 below old p10, so the ranges don't overlap"
   },
-  "changes": [
-    {"hypothesis": "Parse is 61%: stream it", "before": {"median": 2840, "p10": 2760, "p90": 2930}, "after": {"median": 910, "p10": 890, "p90": 935}, "verdict": "Kept"},
-    {"hypothesis": "Dedupe is O(n²): hash map", "before": {"median": 910, "p10": 890, "p90": 935}, "after": {"median": 120, "p10": 114, "p90": 127}, "verdict": "Kept"},
-    {"hypothesis": "Validate in parallel", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 118, "p10": 112, "p90": 126}, "verdict": "Reverted: noise"},
-    {"hypothesis": "Regex compiled per row: compile once", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 64, "p10": 61, "p90": 68}, "verdict": "Kept"}
-  ],
   "total": {"before": {"median": 2840, "p10": 2760, "p90": 2930}, "after": {"median": 64, "p10": 61, "p90": 68}},
+  "changes": [
+    {"did": "Read the CSV one row at a time", "was": "It used to load the whole file first", "hypothesis": "Parse is 61%: stream it", "before": {"median": 2840, "p10": 2760, "p90": 2930}, "after": {"median": 910, "p10": 890, "p90": 935}, "verdict": "Kept"},
+    {"did": "Look up duplicates in a hash map", "was": "It used to compare every row with every other row", "hypothesis": "Dedupe is O(n²): hash map", "before": {"median": 910, "p10": 890, "p90": 935}, "after": {"median": 120, "p10": 114, "p90": 127}, "verdict": "Kept"},
+    {"did": "Validate rows in parallel", "was": "One row at a time", "hypothesis": "Validate in parallel", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 118, "p10": 112, "p90": 126}, "verdict": "Reverted: noise"},
+    {"did": "Build the validation pattern once", "was": "It used to rebuild it for every row", "hypothesis": "Regex compiled per row: compile once", "before": {"median": 120, "p10": 114, "p90": 127}, "after": {"median": 64, "p10": 61, "p90": 68}, "verdict": "Kept"}
+  ],
   "profile": {
     "parts": ["parse", "dedupe", "validate", "file IO", "other"],
     "before": {"total_ms": 2840, "pct": {"parse": 61, "dedupe": 30, "validate": 7, "file IO": 1, "other": 1}},
@@ -41,7 +41,7 @@
     ],
     "invariants": [
       {"invariant": "parse(format(r)) == r", "where": "csv/row.ts", "label": "Proved", "evidence": "Type makes bad state impossible"},
-      {"invariant": "Row ids unique", "where": "import.ts", "label": "Counterexample", "evidence": "Two blank ids. Fixed"},
+      {"invariant": "Row ids unique", "where": "import.ts", "label": "Counterexample", "evidence": "Two blank ids", "bug": "Two rows could both get a blank id", "fixed": true},
       {"invariant": "Total = sum of rows", "where": "report.ts", "label": "Tested", "evidence": "10k cases, not proved"}
     ]
   },
@@ -51,74 +51,47 @@
     "goal_pct": 50,
     "count_command": "cloc src --exclude-dir=vendor,generated",
     "groups": [
-      {"group": "Legacy XLS path", "lines": 3100, "proof": "No imports, no string refs, not exported"},
+      {"group": "Old XLS path", "lines": 3100, "proof": "No imports, no string refs, not exported"},
       {"group": "One-caller wrappers", "lines": 1450, "proof": "Inlined, tests pass"},
-      {"group": "Unused deps (3)", "lines": 700, "proof": "Not imported anywhere"}
+      {"group": "3 unused packages", "lines": 700, "proof": "Not imported anywhere"}
     ]
   },
-  "unproven": ["Only measured on Linux.", "2 bug tests don't bite. Rewrite them against the right rule."],
-  "next": "File IO, 40% of time. Try mmap or one buffered read."
+  "unproven": ["Only measured on Linux."],
+  "next": "File reading, now 40% of the time. Try one buffered read."
 }
 </script>
 <style>
-:root{color-scheme:light dark;
---fg:var(--foreground,CanvasText);--mut:var(--muted-foreground,GrayText);--bd:var(--border,#8885);
---ok:var(--success,#0aac23);--warn:var(--warning,#d28e05);--bad:var(--destructive,#dc3c3d);
---c1:var(--chart-1,#257de0);--c2:var(--chart-2,#f47230);--c3:var(--chart-3,#00b894);--c4:var(--chart-4,#f2a600);--c5:var(--chart-5,#ee7fac);
---gray:color-mix(in srgb,var(--fg) 28%,transparent);--faint:color-mix(in srgb,var(--fg) 7%,transparent);}
-body{color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0}
-main{max-width:860px;margin:0 auto;padding:4px 0 32px}
-h1{font-size:1.3rem;margin:0 0 .1em}
-h2{font-size:1.02rem;margin:1.8em 0 .5em;padding-top:.7em;border-top:1px solid var(--bd)}
-h2 .n{color:var(--mut);font-weight:500;margin-right:.35em}
-p{margin:.3em 0}
+:root{color-scheme:light dark;--fg:var(--foreground,CanvasText);--mut:var(--muted-foreground,GrayText);--bd:var(--border,#8885);
+--ac:var(--chart-1,#257de0);--bad:var(--destructive,#dc3c3d);--gray:color-mix(in srgb,var(--fg) 30%,transparent)}
+body{margin:0;color:var(--fg);font:15px/1.5 var(--font-sans,system-ui,sans-serif)}
+main{max-width:760px;margin:0 auto;padding:4px 0 32px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+h1{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:15px;font-weight:650;margin:28px 0 8px}
+h3{font-size:14px;font-weight:650;margin:22px 0 4px}
 .mut{color:var(--mut)}.sm{font-size:13px}
-code{font:12.5px ui-monospace,monospace}
-.verdict{font-size:1.12rem;font-weight:600;margin:.6em 0 .3em}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:.8em 0}
-.tile{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
-.tile .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
-.tile .v{font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
-.tile .s{font-size:12.5px;color:var(--mut)}
-.meter{position:relative;height:10px;border-radius:5px;background:var(--faint);margin:22px 0}
-.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c1)}
-.meter .tick{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--gray)}
-.meter .tl{position:absolute;top:14px;font-size:11.5px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
-.meter .now{position:absolute;bottom:14px;font-size:12px;font-weight:600;transform:translateX(-50%)}
-.l{transform:none!important}.r{transform:translateX(-100%)!important}
-.strip{margin:10px 0 4px}
-.strip .lab{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;flex-wrap:wrap}
-.track{position:relative;height:22px;background:var(--faint);border-radius:3px;margin-top:3px}
-.rng{position:absolute;top:7px;height:8px;border-radius:2px;min-width:3px}
-.rng.before{background:var(--gray)}
-.rng.kept{background:var(--ok)}
-.rng.noise{background:repeating-linear-gradient(135deg,var(--warn) 0 3px,transparent 3px 6px);outline:1px solid var(--warn)}
-.link{position:absolute;top:10.5px;height:0;border-top:1px dashed var(--gray)}
-.axis{position:relative;height:18px;font-size:11.5px;color:var(--mut)}
-.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.pill{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap;margin-left:4px}
-.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
-.legend{font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:.4em 0}
-.sw{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
-.stack{display:flex;gap:2px;height:26px;margin:3px 0 2px}
-.stack div{border-radius:3px;text-overflow:ellipsis;font-size:11.5px;font-weight:600;color:#fff;display:flex;align-items:center;padding-left:5px;overflow:hidden;white-space:nowrap;min-width:2px}
-.srow{margin:8px 0}
-.srow .lab{font-size:13px;display:flex;justify-content:space-between}
-.fun{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center;font-size:13.5px;margin:.5em 0}
-@media (max-width:480px){.fun{grid-template-columns:110px 1fr}}
-.fun .b{height:16px;border-radius:0 4px 4px 0;background:var(--c1);position:relative;min-width:2px}
-.fun .b span{position:absolute;left:calc(100% + 6px);top:-2px;font-weight:600;font-variant-numeric:tabular-nums}
-.dbar{position:relative;margin:26px 0 6px}
-.target{position:absolute;top:-20px;bottom:-4px;border-left:2px dashed var(--fg)}
-.target b{position:absolute;top:0;left:4px;font-size:11.5px;white-space:nowrap}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13.5px;margin:.4em 0}
-th,td{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;white-space:nowrap}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-details{margin:.4em 0;font-size:13.5px}
+.meta{margin-bottom:6px}.sub{margin-top:4px}
+code{font:12.5px var(--font-mono,ui-monospace,monospace)}
+.err{color:var(--bad);font-weight:600;margin-top:12px}
+.ba{display:grid;grid-template-columns:120px 1fr;gap:18px 16px;margin-top:22px;align-items:center}
+.bar{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;height:22px;font-size:13px;color:var(--mut)}
+.bar>div{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar i{flex:none;height:12px;min-width:3px;border-radius:0 4px 4px 0;background:var(--gray)}
+.now i{background:var(--ac)}
+.now div span{color:var(--fg);font-weight:650}
+.did{list-style:none}
+.did li{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.did b{flex:none;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.did small{display:block;color:var(--mut);font-size:13px}
+.dots{padding-left:1.2em}.dots li{margin:4px 0}
+details{margin-top:28px}
 summary{cursor:pointer;color:var(--mut)}
-ul{padding-left:1.2em;margin:.3em 0}
-.err{color:var(--bad);font-weight:600}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:4px 0}
+th,td{border-bottom:1px solid var(--bd);padding:5px 12px 5px 0;text-align:left;vertical-align:top;min-width:70px}
+th{font-weight:500;color:var(--mut)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:520px){h1{font-size:20px}.ba{grid-template-columns:1fr;gap:4px}.ba>b:not(:first-child){margin-top:12px}.did li{gap:12px}}
 </style>
 </head>
 <body>
@@ -126,158 +99,112 @@ ul{padding-left:1.2em;margin:.3em 0}
 <script>
 "use strict";
 const root = document.getElementById("report");
-function h(tag, props, ...kids) {
+function h(tag, cls, ...kids) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (k === "class") e.className = v;
-    else if (k === "style") e.style.cssText = v;
-    else e.setAttribute(k, v);
-  }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  if (cls) e.className = cls;
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
   return e;
 }
 const num = n => Math.round(n).toLocaleString("en-US");
-const ms = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + " s"
-  : v >= 10 ? num(v) + " ms" : v >= 1 ? v.toPrecision(2) + " ms" : (v * 1000).toPrecision(2) + " µs";
+const short = v => Math.abs(v) >= 100 ? num(v) : String(Number(v.toPrecision(3)));
 const x = r => (r >= 10 ? Math.round(r) : r.toFixed(1)) + "x";
-const edge = p => p < 6 ? "l" : p > 94 ? "r" : "";
-const section = (n, title, ...kids) => [h("h2", {}, h("span", { class: "n" }, n), title), ...kids.flat(Infinity).filter(k => k != null)];
-const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// cols: names, with a leading "#" on right-aligned number columns
+function table(cols, rows) {
+  const right = cols.map(c => c[0] === "#" ? "n" : "");
+  const head = cols.map((c, i) => { const t = h("th", right[i], c.replace(/^#/, "")); t.scope = "col"; return t; });
+  return h("div", "wrap", h("table", "", h("thead", "", h("tr", "", head)),
+    h("tbody", "", rows.map(r => h("tr", "", r.map((c, i) => h("td", right[i], c)))))));
+}
 
 function render(D) {
   document.title = D.title;
-  const out = [];
-  const tot = D.total, speed = tot.before.median / tot.after.median, goal = D.goal_x || 100;
+  const { total, method, changes, profile, safety_net: S, deletions: Del } = D;
+  const speed = total.before.median / total.after.median;
+  // One unit for the whole page, so numbers compare at a glance
+  const [unit, per] = total.before.median >= 10000 ? ["s", 1000] : total.before.median >= 0.1 ? ["ms", 1] : ["µs", 0.001];
+  const t = v => `${short(v / per)} ${unit}`;
+  const range = q => `${short(q.p10 / per)}–${short(q.p90 / per)} ${unit}`;
 
-  // Header, verdict, meter, tiles
-  out.push(h("h1", {}, D.title),
-    h("p", { class: "mut sm" }, [D.date, D.method.workload, D.method.runs + " runs per measurement"].join(" · ")),
-    h("p", { class: "verdict" }, D.verdict));
-  const mp = Math.max(0, Math.min(1, Math.log10(speed) / Math.log10(goal))) * 100;
-  const meter = h("div", { class: "meter", role: "img", "aria-label": `Speedup ${x(speed)} on a log scale to the ${goal}x goal` },
-    h("div", { class: "fill", style: `width:${mp}%` }),
-    h("span", { class: "now", style: `left:${mp}%` }, x(speed)));
-  for (let k = 0; 10 ** k <= goal; k++) {
-    const p = k / Math.log10(goal) * 100;
-    meter.append(h("div", { class: "tick", style: `left:${p}%` }),
-      h("span", { class: "tl " + edge(p), style: `left:${p}%` }, 10 ** k + "x" + (p > 99 ? " goal" : "")));
-  }
-  out.push(meter);
-  const tile = (k, v, s) => h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), h("div", { class: "s" }, s));
-  const tiles = h("div", { class: "tiles" }, tile("Speed", x(speed), `goal ${goal}x`));
-  const S = D.safety_net, Del = D.deletions;
-  if (S) {
-    tiles.append(tile("Bugs tested", `${S.tested}/${S.found}`, S.tested - S.bite ? `${S.tested - S.bite} don't bite` : "all bite"));
-    const c = l => S.invariants.filter(i => i.label === l).length;
-    tiles.append(tile("Invariants", `${c("Proved")} · ${c("Counterexample")} · ${c("Tested")}`, "proved · counterex · tested"));
-  }
-  if (Del) tiles.append(tile("Code", `−${Math.round((1 - Del.after_lines / Del.before_lines) * 100)}%`, `goal −${Del.goal_pct || 50}%`));
-  out.push(tiles);
-
-  // 1 Method
-  out.push(...section(1, "Method", h("p", { class: "sm" },
-    `Workload: ${D.method.workload}. ${D.method.runs} runs per measurement. Machine: ${D.method.machine}. `,
-    h("b", {}, "Keep rule: "), D.method.keep_rule + ".")));
-
-  // 2 Changes: range strips on a shared log axis
-  const all = D.changes.flatMap(c => [c.before.p10, c.before.p90, c.after.p10, c.after.p90]);
-  const lo = Math.min(...all) / 1.3, hi = Math.max(...all) * 1.3;
-  const pos = v => (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * 100;
-  const strips = D.changes.map((c, i) => {
-    const sp = c.before.median / c.after.median;
-    const claimsKept = /^kept/i.test(c.verdict);
-    const passes = c.after.p90 < c.before.p10;
-    const pills = [h("span", { class: "pill " + (claimsKept ? "ok" : "warn") }, (claimsKept ? "✓ " : "↺ ") + c.verdict)];
-    if (claimsKept !== passes) pills.push(h("span", { class: "pill bad" }, "⚠ breaks keep rule"));
-    const r = (cls, q, extra) => h("div", { class: "rng " + cls, style: `left:${pos(q.p10)}%;width:${pos(q.p90) - pos(q.p10)}%;${extra || ""}`,
-      title: `${cls === "before" ? "Before" : "After"} p10–p90: ${ms(q.p10)}–${ms(q.p90)}` });
-    const track = h("div", { class: "track" });
-    if (claimsKept) {
-      const a = pos(c.after.median), b = pos(c.before.median);
-      track.append(h("div", { class: "link", style: `left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%` }), r("before", c.before), r("kept", c.after));
-    } else {
-      track.append(r("before", c.before, "top:4px"), r("noise", c.after, "top:13px;height:6px"));
-    }
-    return h("div", { class: "strip" },
-      h("div", { class: "lab" }, h("span", {}, h("b", {}, i + 1), " " + c.hypothesis),
-        h("span", {}, `${ms(c.before.median)} → ${ms(c.after.median)} · ${x(sp)}`, pills)), track);
+  // Self-checks. These print at the top so they can't be missed.
+  const warn = [];
+  const isKept = c => /^kept/i.test(c.verdict);
+  if (!D.headline) warn.push("headline is missing.");
+  changes.forEach((c, i) => {
+    if (isKept(c) !== c.after.p90 < c.before.p10) warn.push(`Try ${i + 1} breaks the keep rule: marked "${c.verdict}", ${range(c.before)} before and ${range(c.after)} after.`);
+    if (isKept(c) && !c.did) warn.push(`Try ${i + 1} was kept but has no plain "did" line.`);
   });
-  const ticks = [];
-  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
-    for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo && v <= hi) ticks.push(v); }
-  const shown = ticks.length > 4 ? ticks.filter(v => Math.log10(v) % 1 === 0) : ticks;
-  const axis = h("div", { class: "axis" }, shown.map(v => { const p = pos(v); return h("span", { class: edge(p), style: `left:${p}%` }, ms(v)); }));
-  const tr = c => h("tr", {}, h("td", {}, c.i), h("td", {}, c.hypothesis), h("td", { class: "n" }, `${ms(c.before.median)} → ${ms(c.after.median)}`),
-    h("td", { class: "n" }, `${ms(c.after.p10)}–${ms(c.after.p90)}`), h("td", { class: "n" }, x(c.before.median / c.after.median)), h("td", {}, c.verdict));
-  out.push(...section(2, "Changes",
-    h("p", { class: "sm mut" }, "Each row: grey = p10–p90 before, colour = p10–p90 after. A gap between them means kept. Log scale."),
-    h("div", { class: "legend" },
-      h("span", {}, h("i", { class: "sw", style: "background:var(--gray)" }), "before"),
-      h("span", {}, h("i", { class: "sw", style: "background:var(--ok)" }), "after, kept"),
-      h("span", {}, h("i", { class: "sw rng noise", style: "position:static" }), "after, reverted")),
-    strips, axis,
-    h("details", {}, h("summary", {}, "Table view"), h("div", { class: "wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, ["#", "Hypothesis", "Median before → after", "p10–p90 after", "Speedup", "Verdict"].map((t, i) => h("th", { scope: "col", class: i > 1 && i < 5 ? "n" : "" }, t)))),
-      h("tbody", {}, D.changes.map((c, i) => tr({ ...c, i: i + 1 })), tr({ ...tot, i: "", hypothesis: "Total", verdict: "" })))))));
+  const dropped = Del ? Del.before_lines - Del.after_lines : 0;
+  const grouped = Del ? Del.groups.reduce((a, g) => a + g.lines, 0) : 0;
+  if (grouped !== dropped) warn.push(`Deletion groups sum to ${num(grouped)} lines but the count dropped ${num(dropped)}.`);
+  const pct = Del ? Math.round(dropped / Del.before_lines * 100) : 0;
+  const bugs = S ? S.invariants.filter(i => i.label === "Counterexample") : [];
+  const fixed = bugs.filter(b => b.fixed), unfixed = bugs.filter(b => !b.fixed);
 
-  // 3 Where time goes: 100% stacks, one colour per part in list order
-  const parts = D.profile.parts;
-  const color = p => p === "other" ? "var(--gray)" : COLORS[parts.filter(q => q !== "other").indexOf(p)] || "var(--gray)";
-  const stack = (label, s) => {
-    const segs = parts.filter(p => s.pct[p] > 0);
-    return h("div", { class: "srow" }, h("div", { class: "lab" }, h("span", {}, label), h("span", { class: "mut" }, ms(s.total_ms))),
-      h("div", { class: "stack", role: "img", "aria-label": label + ": " + segs.map(p => `${p} ${s.pct[p]}%`).join(", ") },
-        segs.map(p => h("div", { style: `flex:${s.pct[p]};background:${color(p)}${p === "other" ? ";color:var(--fg)" : ""}`, title: `${p} ${s.pct[p]}% · ${ms(s.pct[p] * s.total_ms / 100)}` },
-          s.pct[p] >= 12 ? `${p} ${s.pct[p]}%` : ""))));
+  // Headline
+  const goal = ` (goal ${D.goal_x || 100}x)`;
+  const gains = [speed >= 1.05 ? x(speed) + " faster" + goal : speed <= 0.95 ? x(1 / speed) + " slower" + goal : "No real speedup" + goal];
+  if (dropped > 0) gains.push(`${pct}% less code`);
+  if (fixed.length) gains.push(plural(fixed.length, "new bug fixed", "new bugs fixed"));
+  const out = [h("p", "mut sm meta", `${D.title} · ${D.date}`), h("h1", "", D.headline), h("p", "mut sub", gains.join(", ") + "."),
+    warn.map(w => h("p", "err", "⚠ " + w))];
+
+  // Before and after, linear scale from zero
+  const pair = (label, before, after, fmt) => {
+    const bar = (cls, name, v) => {
+      const i = h("i");
+      i.style.width = `calc((100% - 84px) * ${v / Math.max(before, after)})`;
+      return h("div", "bar " + cls, h("span", "", name), h("div", "", i, h("span", "", fmt(v))));
+    };
+    return [h("b", "", label), h("div", "", bar("", "Before", before), bar("now", "Now", after))];
   };
-  out.push(...section(3, "Where time goes",
-    h("div", { class: "legend" }, parts.map(p => h("span", {}, h("i", { class: "sw", style: `background:${color(p)}` }), p))),
-    stack("Before", D.profile.before), stack("After", D.profile.after),
-    h("p", { class: "sm mut" }, "Bars show share of each run, not absolute time. Hover a segment for ms.")));
+  out.push(h("div", "ba", pair(D.metric || "Time", total.before.median, total.after.median, t),
+    Del && pair("Lines of code", Del.before_lines, Del.after_lines, num)));
 
-  // 4 Safety net (baked, loaded)
-  if (S) {
-    const fb = (label, v) => [h("span", {}, label), h("div", { class: "b", style: `width:${v / S.found * 85}%` }, h("span", {}, v))];
-    const pill = l => h("span", { class: "pill " + ({ Proved: "ok", Counterexample: "bad", Tested: "warn" }[l] || "bad") },
-      ({ Proved: "✓ ", Counterexample: "✗ ", Tested: "~ " }[l] || "? ") + l);
-    out.push(...section(4, "Safety net",
-      h("div", { class: "fun", role: "img", "aria-label": `${S.found} bugs found, ${S.tested} tested, ${S.bite} bite when reverted` },
-        fb("Fix commits + issues", S.found), fb("Turned into tests", S.tested), fb("Bite when reverted", S.bite)),
-      S.notes && S.notes.length ? h("details", {}, h("summary", {}, `${S.found - S.tested} skipped, ${S.tested - S.bite} don't bite`),
-        h("ul", { class: "sm" }, S.notes.map(n => h("li", {}, n)))) : null,
-      h("div", { class: "wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, ["Invariant", "Where", "Label", "Evidence"].map(t => h("th", { scope: "col" }, t)))),
-        h("tbody", {}, S.invariants.map(i => h("tr", {}, h("td", {}, h("code", {}, i.invariant)), h("td", {}, h("code", {}, i.where)), h("td", {}, pill(i.label)), h("td", {}, i.evidence))))))));
+  // What I did: gains only, biggest time saving first
+  const row = (did, was, gain) => h("li", "", h("span", "", did, was && h("small", "", was)), h("b", "", gain));
+  const saved = c => c.before.median - c.after.median;
+  const did = changes.filter(isKept).sort((a, b) => saved(b) - saved(a))
+    .map(c => row(c.did || c.hypothesis, c.was, saved(c) >= 0 ? t(saved(c)) + " saved" : t(-saved(c)) + " slower"));
+  if (dropped > 0) did.push(row("Deleted dead code", Del.groups.map(g => g.group).join(" · "), num(dropped) + " lines gone"));
+  for (const b of fixed) did.push(row("Fixed a new bug", b.bug || b.evidence, "1 bug fixed"));
+  if (S && S.bite) did.push(row("Wrote tests for old bugs", "Each one fails if its bug comes back", `${S.bite} of ${S.found} covered`));
+  out.push(h("h2", "", "What I did"), did.length ? h("ol", "did", did) : h("p", "", "Nothing kept. Every try is listed under Proof."));
+
+  // Still open: known gaps are added from the data, so they can't be left out
+  const open = unfixed.map(b => "Bug found, not fixed: " + (b.bug || b.evidence));
+  if (S && S.tested > S.bite) open.push(plural(S.tested - S.bite, "test doesn't", "tests don't") + " catch the old bug yet.");
+  open.push(...(D.unproven || []));
+  if (D.next) open.push([h("b", "", "Next target: "), D.next]);
+  if (open.length) out.push(h("h2", "", "Still open"), h("ul", "dots", open.map(o => h("li", "", o))));
+
+  // Proof
+  const proof = [h("h3", "", "How it was measured"),
+    h("p", "sm", `${method.workload}, ${method.runs} runs per measurement, ${method.machine}. Kept only if: ${method.keep_rule}.`),
+    h("h3", "", "Every try"),
+    table(["Tried", "#Median", "#Range before", "#Range after", "#Speedup", "Result"],
+      changes.map(c => [c.hypothesis, `${t(c.before.median)} → ${t(c.after.median)}`, range(c.before), range(c.after), x(c.before.median / c.after.median), c.verdict])
+        .concat([[h("b", "", "Total"), `${t(total.before.median)} → ${t(total.after.median)}`, range(total.before), range(total.after), x(speed), ""]])),
+    h("p", "mut sm", "Range is p10–p90: the middle 80% of runs. Median is the middle run.")];
+  if (profile) {
+    const cell = (s, p) => s.pct[p] ? `${t(s.pct[p] * s.total_ms / 100)} (${s.pct[p]}%)` : "0";
+    proof.push(h("h3", "", "Where time goes"), table(["Part", "#Before", "#Now"], profile.parts.map(p => [p, cell(profile.before, p), cell(profile.after, p)])));
   }
+  if (S) proof.push(h("h3", "", "Safety net"),
+    h("p", "sm", `${S.found} old bugs found, ${S.tested} turned into tests, ${S.bite} of those fail when the fix is reverted.`),
+    S.notes && S.notes.length > 0 && h("ul", "dots sm", S.notes.map(n => h("li", "", n))),
+    S.invariants.length > 0 && table(["Rule the code relies on", "Where", "Label", "Evidence"],
+      S.invariants.map(i => [h("code", "", i.invariant), h("code", "", i.where), i.label, i.evidence])));
+  if (Del) proof.push(h("h3", "", "Deletions"),
+    h("p", "sm", `${num(Del.before_lines)} → ${num(Del.after_lines)} lines (${pct}% less, goal ${Del.goal_pct || 50}%). Counted with `, h("code", "", Del.count_command), "."),
+    table(["Group", "#Lines", "Proof it was dead"], Del.groups.map(g => [g.group, num(g.lines), g.proof])));
+  out.push(h("details", "", h("summary", "", "Proof: how it was measured, every try, and the evidence"), proof));
 
-  // 5 Deletions (loaded)
-  if (Del) {
-    const gone = Del.groups.reduce((a, g) => a + g.lines, 0);
-    const pct = Math.round((1 - Del.after_lines / Del.before_lines) * 100);
-    const gc = i => COLORS[i] || "var(--gray)";
-    out.push(...section(5, "Deletions",
-      h("div", { class: "dbar" },
-        h("div", { class: "target", style: `left:${100 - (Del.goal_pct || 50)}%` }, h("b", {}, `−${Del.goal_pct || 50}% goal`)),
-        h("div", { class: "stack", role: "img", "aria-label": `${num(Del.before_lines)} lines: ${num(Del.after_lines)} kept, ${num(gone)} deleted` },
-          h("div", { style: `flex:${Del.after_lines};background:var(--gray);color:var(--fg)`, title: `kept ${num(Del.after_lines)} lines` }, `kept ${num(Del.after_lines)}`),
-          Del.groups.map((g, i) => h("div", { style: `flex:${g.lines};background:${gc(i)}`, title: `${g.group} −${num(g.lines)}` },
-            g.lines / Del.before_lines >= .1 ? `−${num(g.lines)}` : "")))),
-      h("p", { class: "sm" }, `${num(Del.before_lines)} → ${num(Del.after_lines)} lines (−${pct}%). Counted with `, h("code", {}, Del.count_command), " before and after."),
-      gone !== Del.before_lines - Del.after_lines ? h("p", { class: "sm err" }, `⚠ Groups sum to ${num(gone)} lines but the count dropped ${num(Del.before_lines - Del.after_lines)}.`) : null,
-      h("div", { class: "wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Group"), h("th", { scope: "col", class: "n" }, "Lines"), h("th", { scope: "col" }, "Proof it was dead"))),
-        h("tbody", {}, Del.groups.map((g, i) => h("tr", {}, h("td", {}, h("i", { class: "sw", style: `background:${gc(i)}` }), g.group), h("td", { class: "n" }, "−" + num(g.lines)), h("td", {}, g.proof))))))));
-  }
-
-  // 6 Unproven and next
-  out.push(...section(6, "Unproven and next", h("ul", {},
-    (D.unproven || []).map(u => h("li", {}, u)), D.next ? h("li", {}, h("b", {}, "Next 10x: "), D.next) : null)));
-
-  root.replaceChildren(...out);
+  root.replaceChildren(...out.flat(Infinity));
 }
 
 try { render(JSON.parse(document.getElementById("report-data").textContent)); }
-catch (e) { root.replaceChildren(h("p", { class: "err" }, "Report data is broken: " + e.message)); console.error(e); }
+catch (e) { root.replaceChildren(h("p", "err", "Report data is broken: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>
